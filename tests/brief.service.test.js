@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+
+const mockCreate = jest.fn();
+const mockFind = jest.fn();
+const mockFindOne = jest.fn();
+const mockFindOneAndUpdate = jest.fn();
+const mockFindOneAndDelete = jest.fn();
+
+jest.unstable_mockModule("../src/models/brief.model.js", () => ({
+  default: {
+    create: mockCreate,
+    find: mockFind,
+    findOne: mockFindOne,
+    findOneAndUpdate: mockFindOneAndUpdate,
+    findOneAndDelete: mockFindOneAndDelete
+  }
+}));
+
+const {
+  createBrief,
+  getBriefs,
+  getBriefById,
+  updateBrief,
+  deleteBrief
+} = await import("../src/services/brief.service.js");
+
+describe("brief service", () => {
+  const ownerId = "65f000000000000000000001";
+  const briefId = "65f000000000000000000002";
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test("creates a brief with the authenticated user as owner", async () => {
+    const data = { title: "Website redesign" };
+    const created = { _id: briefId, ...data, owner: ownerId };
+    mockCreate.mockResolvedValue(created);
+
+    await expect(createBrief(ownerId, data)).resolves.toBe(created);
+    expect(mockCreate).toHaveBeenCalledWith({ ...data, owner: ownerId });
+  });
+
+  test("lists only briefs belonging to the authenticated user", async () => {
+    const briefs = [{ _id: briefId, owner: ownerId }];
+    const sort = jest.fn().mockResolvedValue(briefs);
+    mockFind.mockReturnValue({ sort });
+
+    await expect(getBriefs(ownerId)).resolves.toBe(briefs);
+    expect(mockFind).toHaveBeenCalledWith({ owner: ownerId });
+    expect(sort).toHaveBeenCalledWith({ updatedAt: -1 });
+  });
+
+  test("retrieves a brief using both its ID and owner ID", async () => {
+    const brief = { _id: briefId, owner: ownerId };
+    mockFindOne.mockResolvedValue(brief);
+
+    await expect(getBriefById(ownerId, briefId)).resolves.toBe(brief);
+    expect(mockFindOne).toHaveBeenCalledWith({ _id: briefId, owner: ownerId });
+  });
+
+  test("does not expose a brief owned by another user", async () => {
+    mockFindOne.mockResolvedValue(null);
+
+    await expect(getBriefById(ownerId, briefId)).rejects.toMatchObject({
+      statusCode: 404,
+      message: "Brief not found"
+    });
+    expect(mockFindOne).toHaveBeenCalledWith({ _id: briefId, owner: ownerId });
+  });
+
+  test("rejects malformed brief IDs", async () => {
+    await expect(getBriefById(ownerId, "not-an-object-id")).rejects.toMatchObject({
+      statusCode: 404
+    });
+    expect(mockFindOne).not.toHaveBeenCalled();
+  });
+
+  test("updates only a brief owned by the authenticated user", async () => {
+    const updated = { _id: briefId, owner: ownerId, title: "New title" };
+    mockFindOneAndUpdate.mockResolvedValue(updated);
+
+    await expect(updateBrief(ownerId, briefId, { title: "New title" })).resolves.toBe(updated);
+    expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
+      { _id: briefId, owner: ownerId },
+      { $set: { title: "New title" } },
+      { new: true, runValidators: true }
+    );
+  });
+
+  test("returns not found when updating another user's brief", async () => {
+    mockFindOneAndUpdate.mockResolvedValue(null);
+
+    await expect(updateBrief(ownerId, briefId, { title: "Changed" })).rejects.toMatchObject({
+      statusCode: 404
+    });
+  });
+
+  test("deletes only a brief owned by the authenticated user", async () => {
+    mockFindOneAndDelete.mockResolvedValue({ _id: briefId, owner: ownerId });
+
+    await expect(deleteBrief(ownerId, briefId)).resolves.toBeUndefined();
+    expect(mockFindOneAndDelete).toHaveBeenCalledWith({ _id: briefId, owner: ownerId });
+  });
+
+  test("returns not found when deleting another user's brief", async () => {
+    mockFindOneAndDelete.mockResolvedValue(null);
+
+    await expect(deleteBrief(ownerId, briefId)).rejects.toMatchObject({
+      statusCode: 404
+    });
+  });
+});
