@@ -3,6 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import briefRoutes from "./routes/brief.routes.js";
 import { notFound } from "./middlewares/not-found.middleware.js";
 import { errorHandler } from "./middlewares/error-handler.middleware.js";
 
@@ -14,6 +15,7 @@ app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/briefs", briefRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
