@@ -21,7 +21,9 @@ const {
   getBriefs,
   getBriefById,
   updateBrief,
-  deleteBrief
+  deleteBrief,
+  submitBriefForReview,
+  approveBrief
 } = await import("../src/services/brief.service.js");
 
 describe("brief service", () => {
@@ -92,6 +94,65 @@ describe("brief service", () => {
     mockFindOneAndUpdate.mockResolvedValue(null);
 
     await expect(updateBrief(ownerId, briefId, { title: "Changed" })).rejects.toMatchObject({
+      statusCode: 404
+    });
+  });
+
+  test("submits a draft brief for review using an owner-scoped conditional update", async () => {
+    const reviewed = { _id: briefId, owner: ownerId, status: "under_review" };
+    mockFindOneAndUpdate.mockResolvedValue(reviewed);
+
+    await expect(submitBriefForReview(ownerId, briefId)).resolves.toBe(reviewed);
+    expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
+      { _id: briefId, owner: ownerId, status: "draft" },
+      { $set: { status: "under_review" } },
+      { new: true, runValidators: true }
+    );
+  });
+
+  test("rejects an invalid lifecycle transition with conflict", async () => {
+    mockFindOneAndUpdate.mockResolvedValue(null);
+    mockFindOne.mockResolvedValue({ _id: briefId, owner: ownerId, status: "approved" });
+
+    await expect(submitBriefForReview(ownerId, briefId)).rejects.toMatchObject({
+      statusCode: 409
+    });
+  });
+
+  test("records approval time and approving owner", async () => {
+    const approved = { _id: briefId, owner: ownerId, status: "approved" };
+    mockFindOneAndUpdate.mockResolvedValue(approved);
+
+    await expect(approveBrief(ownerId, briefId)).resolves.toBe(approved);
+    const [filter, update] = mockFindOneAndUpdate.mock.calls[0];
+    expect(filter).toEqual({ _id: briefId, owner: ownerId, status: "under_review" });
+    expect(update.$set.status).toBe("approved");
+    expect(update.$set.approvedAt).toBeInstanceOf(Date);
+    expect(update.$set.approvedBy).toBe(ownerId);
+  });
+
+  test("resets approval metadata and status when a brief is edited", async () => {
+    mockFindOneAndUpdate.mockResolvedValue({ _id: briefId, status: "draft" });
+
+    await updateBrief(ownerId, briefId, { title: "Revised title" });
+
+    expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
+      { _id: briefId, owner: ownerId },
+      { $set: {
+        title: "Revised title",
+        status: "draft",
+        approvedAt: null,
+        approvedBy: null
+      } },
+      { new: true, runValidators: true }
+    );
+  });
+
+  test("returns not found for a lifecycle action on another user's brief", async () => {
+    mockFindOneAndUpdate.mockResolvedValue(null);
+    mockFindOne.mockResolvedValue(null);
+
+    await expect(approveBrief(ownerId, briefId)).rejects.toMatchObject({
       statusCode: 404
     });
   });
