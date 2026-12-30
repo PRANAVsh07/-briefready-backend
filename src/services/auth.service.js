@@ -36,7 +36,6 @@ export const registerUser = async ({ name, email, password }) => {
   try {
     user = await User.create({ name, email, password: hashedPassword });
   } catch (error) {
-    // The unique index also protects against two simultaneous registrations.
     if (error.code === 11000) {
       throw new AppError("An account with this email already exists", 409);
     }
@@ -60,4 +59,14 @@ export const loginUser = async ({ email, password }) => {
     user: toPublicUser(user),
     token: createAccessToken(user._id)
   };
+};
+
+export const getCurrentUser = async (userId) => {
+  const user = await User.findById(userId);
+
+  if (!user) {
+    throw new AppError("User account no longer exists", 401);
+  }
+
+  return toPublicUser(user);
 };
