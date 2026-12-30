@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
 
 const mockFindOne = jest.fn();
+const mockFindById = jest.fn();
 const mockCreate = jest.fn();
 const mockHash = jest.fn();
 const mockCompare = jest.fn();
@@ -8,6 +9,7 @@ const mockCompare = jest.fn();
 jest.unstable_mockModule("../src/models/user.model.js", () => ({
   default: {
     findOne: mockFindOne,
+    findById: mockFindById,
     create: mockCreate
   }
 }));
@@ -19,7 +21,7 @@ jest.unstable_mockModule("bcrypt", () => ({
   }
 }));
 
-const { registerUser, loginUser } = await import("../src/services/auth.service.js");
+const { registerUser, loginUser, getCurrentUser } = await import("../src/services/auth.service.js");
 
 describe("authentication service", () => {
   const originalSecret = process.env.JWT_SECRET;
@@ -145,5 +147,29 @@ describe("authentication service", () => {
       email: "pranav@example.com",
       password: "WrongPassword"
     })).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  test("returns the authenticated user's public profile", async () => {
+    mockFindById.mockResolvedValue({
+      _id: { toString: () => "user-123" },
+      name: "Pranav",
+      email: "pranav@example.com"
+    });
+
+    await expect(getCurrentUser("user-123")).resolves.toEqual({
+      id: "user-123",
+      name: "Pranav",
+      email: "pranav@example.com"
+    });
+    expect(mockFindById).toHaveBeenCalledWith("user-123");
+  });
+
+  test("rejects when the authenticated user's account no longer exists", async () => {
+    mockFindById.mockResolvedValue(null);
+
+    await expect(getCurrentUser("deleted-user")).rejects.toMatchObject({
+      statusCode: 401,
+      message: "User account no longer exists"
+    });
   });
 });
