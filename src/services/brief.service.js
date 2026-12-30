@@ -8,6 +8,26 @@ const assertValidId = (id) => {
   }
 };
 
+const transitionBrief = async (ownerId, briefId, currentStatus, nextStatus, metadata = {}) => {
+  assertValidId(briefId);
+
+  const brief = await Brief.findOneAndUpdate(
+    { _id: briefId, owner: ownerId, status: currentStatus },
+    { $set: { status: nextStatus, ...metadata } },
+    { new: true, runValidators: true }
+  );
+
+  if (brief) return brief;
+
+  const existingBrief = await Brief.findOne({ _id: briefId, owner: ownerId });
+  if (!existingBrief) throw new AppError("Brief not found", 404);
+
+  throw new AppError(
+    `Cannot move brief from "${existingBrief.status}" to "${nextStatus}"`,
+    409
+  );
+};
+
 export const createBrief = async (ownerId, data) => {
   return Brief.create({ ...data, owner: ownerId });
 };
@@ -27,11 +47,29 @@ export const updateBrief = async (ownerId, briefId, data) => {
   assertValidId(briefId);
   const brief = await Brief.findOneAndUpdate(
     { _id: briefId, owner: ownerId },
-    { $set: data },
+    {
+      $set: {
+        ...data,
+        status: "draft",
+        approvedAt: null,
+        approvedBy: null
+      }
+    },
     { new: true, runValidators: true }
   );
   if (!brief) throw new AppError("Brief not found", 404);
   return brief;
+};
+
+export const submitBriefForReview = async (ownerId, briefId) => {
+  return transitionBrief(ownerId, briefId, "draft", "under_review");
+};
+
+export const approveBrief = async (ownerId, briefId) => {
+  return transitionBrief(ownerId, briefId, "under_review", "approved", {
+    approvedAt: new Date(),
+    approvedBy: ownerId
+  });
 };
 
 export const deleteBrief = async (ownerId, briefId) => {
