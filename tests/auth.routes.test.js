@@ -1,19 +1,30 @@
-import { jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import jwt from "jsonwebtoken";
 import request from "supertest";
 
 const registerUser = jest.fn();
 const loginUser = jest.fn();
+const getCurrentUser = jest.fn();
 
 jest.unstable_mockModule("../src/services/auth.service.js", () => ({
   registerUser,
-  loginUser
+  loginUser,
+  getCurrentUser
 }));
 
 const { default: app } = await import("../src/app.js");
 
 describe("Authentication routes", () => {
+  const originalSecret = process.env.JWT_SECRET;
+
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.JWT_SECRET = "route-test-secret";
+  });
+
+  afterEach(() => {
+    if (originalSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalSecret;
   });
 
   describe("POST /api/auth/register", () => {
@@ -157,6 +168,38 @@ describe("Authentication routes", () => {
         success: false,
         message: "Invalid email or password"
       });
+    });
+  });
+
+  describe("GET /api/auth/me", () => {
+    test("returns the authenticated user's profile", async () => {
+      const user = {
+        id: "65f000000000000000000001",
+        name: "Pranav",
+        email: "pranav@example.com"
+      };
+      getCurrentUser.mockResolvedValue(user);
+      const token = jwt.sign({ sub: user.id }, process.env.JWT_SECRET);
+
+      const response = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", `Bearer ${token}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({
+        success: true,
+        message: "Profile retrieved successfully",
+        data: { user }
+      });
+      expect(getCurrentUser).toHaveBeenCalledWith(user.id);
+      expect(response.body.data.user).not.toHaveProperty("password");
+    });
+
+    test("rejects requests without a token", async () => {
+      const response = await request(app).get("/api/auth/me");
+
+      expect(response.status).toBe(401);
+      expect(getCurrentUser).not.toHaveBeenCalled();
     });
   });
 });
