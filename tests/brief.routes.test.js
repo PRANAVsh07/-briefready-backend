@@ -7,13 +7,17 @@ const getBriefs = jest.fn();
 const getBriefById = jest.fn();
 const updateBrief = jest.fn();
 const deleteBrief = jest.fn();
+const submitBriefForReview = jest.fn();
+const approveBrief = jest.fn();
 
 jest.unstable_mockModule("../src/services/brief.service.js", () => ({
   createBrief,
   getBriefs,
   getBriefById,
   updateBrief,
-  deleteBrief
+  deleteBrief,
+  submitBriefForReview,
+  approveBrief
 }));
 
 const { default: app } = await import("../src/app.js");
@@ -93,6 +97,28 @@ describe("Brief routes", () => {
 
     expect(response.status).toBe(200);
     expect(updateBrief).toHaveBeenCalledWith(userId, briefId, { title: "New title" });
+  });
+
+  test("submits a draft brief for review", async () => {
+    submitBriefForReview.mockResolvedValue({ _id: briefId, status: "under_review" });
+
+    const response = await request(app)
+      .post(`/api/briefs/${briefId}/submit`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(submitBriefForReview).toHaveBeenCalledWith(userId, briefId);
+  });
+
+  test("approves a brief under review", async () => {
+    approveBrief.mockResolvedValue({ _id: briefId, status: "approved" });
+
+    const response = await request(app)
+      .post(`/api/briefs/${briefId}/approve`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(approveBrief).toHaveBeenCalledWith(userId, briefId);
   });
 
   test("deletes a brief for the authenticated user", async () => {
