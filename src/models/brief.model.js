@@ -20,7 +20,15 @@ const briefSchema = new mongoose.Schema(
     clarificationQuestions: { type: [String], default: [] },
     constraints: { type: [String], default: [] },
     timeline: { type: String, default: null, maxlength: 500 },
-    budget: { type: String, default: null, maxlength: 500 }
+    budget: { type: String, default: null, maxlength: 500 },
+    status: {
+      type: String,
+      enum: ["draft", "under_review", "approved"],
+      default: "draft",
+      index: true
+    },
+    approvedAt: { type: Date, default: null },
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null }
   },
   { timestamps: true }
 );
