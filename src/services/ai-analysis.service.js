@@ -1,4 +1,5 @@
 import { validateAiAnalysis } from "../schemas/ai-analysis.schema.js";
+import { generateGroqAnalysis } from "./groq.service.js";
 import { AppError } from "../utils/app-error.js";
 
 export const prepareAnalysisInput = (originalRequest) => {
@@ -22,7 +23,16 @@ export const validateAnalysisResult = (aiResponse) => {
 };
 
 export const analyzeBriefRequest = async (originalRequest) => {
-  prepareAnalysisInput(originalRequest);
+  const input = prepareAnalysisInput(originalRequest);
+  const generatedContent = await generateGroqAnalysis(input.originalRequest);
 
-  throw new AppError("Groq integration is not configured yet", 503);
+  let parsedAnalysis;
+
+  try {
+    parsedAnalysis = JSON.parse(generatedContent);
+  } catch {
+    throw new AppError("AI analysis returned an invalid response", 502);
+  }
+
+  return validateAnalysisResult(parsedAnalysis);
 };
