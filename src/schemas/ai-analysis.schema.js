@@ -3,9 +3,15 @@ import { z } from "zod";
 const nonEmptyText = z.string().trim().min(1).max(2000);
 
 export const aiAnalysisRequestSchema = z.object({
-  originalRequest: z.string().trim().min(10).max(10000),
+  originalRequest: z.string().trim().min(10).max(10000).optional(),
   analysisId: z.string().regex(/^[a-f0-9]{24}$/i).optional()
-});
+}).refine(
+  (value) => Boolean(value.analysisId) || Boolean(value.originalRequest),
+  {
+    message: "Original request is required when creating a new analysis",
+    path: ["originalRequest"]
+  }
+);
 
 export const requirementStatusSchema = z.enum([
   "confirmed",
