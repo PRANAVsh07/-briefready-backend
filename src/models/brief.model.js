@@ -55,9 +55,9 @@ const briefSchema = new mongoose.Schema(
     sourceAnalysis: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "AIAnalysis",
-      required: true,
+      default: null,
       unique: true,
-      index: true
+      sparse: true
     },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
