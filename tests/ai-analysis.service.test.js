@@ -13,6 +13,7 @@ import {
 } from "../src/services/ai-analysis.service.js";
 
 const originalFetch = global.fetch;
+const ownerId = "65f000000000000000000001";
 const originalApiKey = process.env.GROQ_API_KEY;
 
 const validAnalysis = {
@@ -168,7 +169,7 @@ describe("AI analysis service", () => {
 
   describe("analyzeBriefRequest", () => {
     test("sends the original request to Groq and returns validated analysis", async () => {
-      const result = await analyzeBriefRequest("  Build an online store  ");
+      const result = await analyzeBriefRequest("  Build an online store  ", ownerId);
 
       expect(result).toEqual(validAnalysis);
 
@@ -177,7 +178,7 @@ describe("AI analysis service", () => {
     });
 
     test("rejects invalid input without calling Groq", async () => {
-      await expect(analyzeBriefRequest("short")).rejects.toMatchObject({
+      await expect(analyzeBriefRequest("short", ownerId)).rejects.toMatchObject({
         statusCode: 400
       });
 
@@ -193,7 +194,7 @@ describe("AI analysis service", () => {
         })
       });
 
-      await expect(analyzeBriefRequest("Build an online store"))
+      await expect(analyzeBriefRequest("Build an online store", ownerId))
         .rejects.toMatchObject({ statusCode: 502 });
     });
 
