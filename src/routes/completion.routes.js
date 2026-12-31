@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  generateBrief,
   getOne,
   start,
   update
@@ -14,5 +15,6 @@ router.use(authenticate);
 router.post("/:analysisId", start);
 router.get("/:analysisId", getOne);
 router.patch("/:analysisId", validateBody(updateBriefCompletionSchema), update);
+router.post("/:analysisId/generate-brief", generateBrief);
 
 export default router;
