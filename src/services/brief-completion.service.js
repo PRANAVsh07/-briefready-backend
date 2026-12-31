@@ -168,7 +168,9 @@ export const updateBriefCompletion = async (analysisId, ownerId, updates) => {
         throw new AppError("Unresolved completion items cannot contain an answer", 400);
       }
 
-      if (update.answer !== undefined) item.answer = nextAnswer;
+      if (update.answer !== undefined || update.answerStatus === "unresolved") {
+        item.answer = nextAnswer;
+      }
       if (update.answerStatus !== undefined || update.answer !== undefined) {
         item.answerStatus = nextAnswerStatus;
       }
