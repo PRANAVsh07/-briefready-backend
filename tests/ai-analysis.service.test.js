@@ -7,12 +7,15 @@ import {
   test
 } from "@jest/globals";
 const create = jest.fn();
+const findOne = jest.fn();
 jest.unstable_mockModule("../src/models/ai-analysis.model.js", () => ({
-  default: { create }
+  default: { create, findOne }
 }));
 
 const {
   analyzeBriefRequest,
+  approveAnalysis,
+  getAnalysisById,
   prepareAnalysisInput,
   validateAnalysisResult
 } = await import("../src/services/ai-analysis.service.js");
@@ -73,6 +76,7 @@ describe("AI analysis service", () => {
   afterEach(() => {
     jest.restoreAllMocks();
     create.mockReset();
+    findOne.mockReset();
     create.mockResolvedValue({ _id: "65f000000000000000000002" });
     global.fetch = originalFetch;
 
@@ -228,4 +232,66 @@ describe("AI analysis service", () => {
         .rejects.toMatchObject({ statusCode: 503 });
     });
   });
+
+  describe("analysis review", () => {
+    const analysisId = "65f000000000000000000002";
+
+    test("retrieves an analysis belonging to the authenticated owner", async () => {
+      const savedAnalysis = { _id: analysisId, owner: ownerId, status: "pending_review" };
+      findOne.mockResolvedValue(savedAnalysis);
+
+      await expect(getAnalysisById(analysisId, ownerId)).resolves.toBe(savedAnalysis);
+      expect(findOne).toHaveBeenCalledWith({ _id: analysisId, owner: ownerId });
+    });
+
+    test("rejects an invalid analysis ID", async () => {
+      await expect(getAnalysisById("invalid-id", ownerId))
+        .rejects.toMatchObject({ statusCode: 400 });
+      expect(findOne).not.toHaveBeenCalled();
+    });
+
+    test("returns not found for a missing or another user's analysis", async () => {
+      findOne.mockResolvedValue(null);
+
+      await expect(getAnalysisById(analysisId, ownerId))
+        .rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    test("rejects requests without a valid authenticated owner", async () => {
+      await expect(getAnalysisById(analysisId, null))
+        .rejects.toMatchObject({ statusCode: 401 });
+      expect(findOne).not.toHaveBeenCalled();
+    });
+
+    test("approves a pending analysis and records approval metadata", async () => {
+      const savedAnalysis = {
+        _id: analysisId,
+        owner: ownerId,
+        status: "pending_review",
+        save: jest.fn().mockResolvedValue(undefined)
+      };
+      findOne.mockResolvedValue(savedAnalysis);
+
+      const result = await approveAnalysis(analysisId, ownerId);
+
+      expect(result).toBe(savedAnalysis);
+      expect(savedAnalysis.status).toBe("approved");
+      expect(savedAnalysis.approvedBy).toBe(ownerId);
+      expect(savedAnalysis.approvedAt).toBeInstanceOf(Date);
+      expect(savedAnalysis.save).toHaveBeenCalledTimes(1);
+    });
+
+    test("rejects approval when the analysis is already approved", async () => {
+      findOne.mockResolvedValue({
+        _id: analysisId,
+        owner: ownerId,
+        status: "approved",
+        save: jest.fn()
+      });
+
+      await expect(approveAnalysis(analysisId, ownerId))
+        .rejects.toMatchObject({ statusCode: 409 });
+    });
+  });
+
 });
