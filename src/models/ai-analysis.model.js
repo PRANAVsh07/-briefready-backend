@@ -64,6 +64,12 @@ const aiAnalysisSchema = new mongoose.Schema(
       enum: ["pending_review", "approved"],
       default: "pending_review",
       index: true
+    },
+    approvedAt: { type: Date, default: null },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
     }
   },
   { timestamps: true }
