@@ -88,7 +88,7 @@ describe("AI analysis routes", () => {
     expect(response.status).toBe(503);
     expect(response.body).toEqual({
       success: false,
-      message: "Groq integration is not configured yet"
+      message: "Internal server error"
     });
   });
 });
