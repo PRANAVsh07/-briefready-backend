@@ -52,6 +52,17 @@ describe("AI analysis routes", () => {
     expect(analyzeBriefRequest).not.toHaveBeenCalled();
   });
 
+  test("requires the original request when creating a new analysis", async () => {
+    const response = await request(app)
+      .post("/api/ai/analyze")
+      .set("Authorization", `Bearer ${token}`)
+      .send({});
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+    expect(analyzeBriefRequest).not.toHaveBeenCalled();
+  });
+
   test("rejects an invalid analysis ID", async () => {
     const response = await request(app)
       .post("/api/ai/analyze")
@@ -93,7 +104,7 @@ describe("AI analysis routes", () => {
     );
   });
 
-  test("returns regenerated analysis using the supplied ID", async () => {
+  test("regenerates an analysis using its saved original request", async () => {
     const analysis = {
       summary: "Updated store analysis.",
       requirements: [],
@@ -106,16 +117,13 @@ describe("AI analysis routes", () => {
     const response = await request(app)
       .post("/api/ai/analyze")
       .set("Authorization", `Bearer ${token}`)
-      .send({
-        originalRequest: "Build an online store for my business",
-        analysisId
-      });
+      .send({ analysisId });
 
     expect(response.status).toBe(200);
     expect(response.body.message).toBe("Analysis regenerated successfully");
     expect(response.body.data).toEqual({ analysisId, analysis });
     expect(analyzeBriefRequest).toHaveBeenCalledWith(
-      "Build an online store for my business",
+      undefined,
       userId,
       analysisId
     );
@@ -165,6 +173,4 @@ describe("AI analysis routes", () => {
     expect(response.body.data.analysis).toEqual(analysis);
     expect(approveAnalysis).toHaveBeenCalledWith(analysisId, userId);
   });
-
-
 });
