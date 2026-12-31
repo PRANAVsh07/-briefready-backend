@@ -62,6 +62,11 @@ describe("Groq service", () => {
     expect(systemPrompt).toContain("text, evidence, reason, impact");
     expect(systemPrompt).toContain("Do not omit evidence or impact from ambiguity objects");
     expect(systemPrompt).toContain("Convert requested pages, components, or features into concise deliverable names");
+    expect(systemPrompt).toContain("Separate a confirmed high-level requirement from its unclear details when appropriate");
+    expect(systemPrompt).toContain("every unclear requirement must have a corresponding ambiguity");
+    expect(systemPrompt).toContain("every ambiguity must correspond to an unclear requirement");
+    expect(systemPrompt).toContain("Each question must clearly resolve one of those items");
+    expect(systemPrompt).toContain("Do not use clarification questions to suggest new features");
     expect(systemPrompt).toContain("Do not add functionality, content, integrations, or other scope that the client did not request");
     expect(options.signal).toBeDefined();
   });
