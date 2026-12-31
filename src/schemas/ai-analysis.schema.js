@@ -33,6 +33,13 @@ const requirementSchema = z.object({
   }
 );
 
+const ambiguitySchema = z.object({
+  text: nonEmptyText,
+  evidence: z.string().trim().min(1).max(2000).nullable(),
+  reason: nonEmptyText,
+  impact: nonEmptyText
+});
+
 const clarificationQuestionSchema = z.object({
   question: nonEmptyText,
   priority: questionPrioritySchema
@@ -43,7 +50,7 @@ const textListSchema = z.array(nonEmptyText).max(100);
 export const aiAnalysisSchema = z.object({
   summary: z.string().trim().min(1).max(5000),
   requirements: z.array(requirementSchema).max(200),
-  ambiguities: textListSchema,
+  ambiguities: z.array(ambiguitySchema).max(100),
   deliverables: textListSchema,
   clarificationQuestions: z.array(clarificationQuestionSchema).max(100)
 });
