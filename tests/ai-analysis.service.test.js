@@ -224,7 +224,7 @@ describe("AI analysis service", () => {
     test("passes Groq service errors to the caller", async () => {
       global.fetch.mockRejectedValue(new Error("Network unavailable"));
 
-      await expect(analyzeBriefRequest("Build an online store"))
+      await expect(analyzeBriefRequest("Build an online store", ownerId))
         .rejects.toMatchObject({ statusCode: 503 });
     });
   });
