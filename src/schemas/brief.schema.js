@@ -46,22 +46,22 @@ const createBriefShape = {
 
 export const createBriefSchema = z.object(createBriefShape);
 
+// The original request and AI requirement classifications are source records.
+// They must not be rewritten through the final Brief editing endpoint.
 export const updateBriefSchema = z.object({
   title: createBriefShape.title.optional(),
-  originalRequest: createBriefShape.originalRequest.optional(),
   summary: createBriefShape.summary.optional(),
   scope: z.object({
     included: stringList.optional(),
     excluded: stringList.optional()
   }).optional(),
   deliverables: stringList.optional(),
-  requirements: requirementList.optional(),
   ambiguities: stringList.optional(),
   clarificationQuestions: clarificationQuestionList.optional(),
   constraints: stringList.optional(),
   timeline: createBriefShape.timeline,
   budget: createBriefShape.budget
-}).refine(
+}).strict().refine(
   (value) => Object.keys(value).length > 0,
   { message: "At least one field must be provided" }
 );
