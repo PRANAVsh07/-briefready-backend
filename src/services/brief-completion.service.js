@@ -61,11 +61,24 @@ export const startBriefCompletion = async (analysisId, ownerId) => {
 
   if (existing) return existing;
 
-  return BriefCompletion.create({
-    analysis: analysisId,
-    owner: ownerId,
-    items: buildCompletionItems(analysis)
-  });
+  try {
+    return await BriefCompletion.create({
+      analysis: analysisId,
+      owner: ownerId,
+      items: buildCompletionItems(analysis)
+    });
+  } catch (error) {
+    // Another request may have created the unique analysis record first.
+    if (error.code === 11000) {
+      const savedCompletion = await BriefCompletion.findOne({
+        analysis: analysisId,
+        owner: ownerId
+      });
+      if (savedCompletion) return savedCompletion;
+    }
+
+    throw error;
+  }
 };
 
 export const getBriefCompletion = async (analysisId, ownerId) => {
@@ -111,11 +124,13 @@ export const updateBriefCompletion = async (analysisId, ownerId, updates) => {
         !update ||
         typeof update !== "object" ||
         typeof update.itemId !== "string" ||
-        !mongoose.Types.ObjectId.isValid(update.itemId) ||
-        !completion.items.id(update.itemId)
+        !mongoose.Types.ObjectId.isValid(update.itemId)
       ) {
         throw new AppError("Invalid completion item", 400);
       }
+
+      const item = completion.items.id(update.itemId);
+      if (!item) throw new AppError("Invalid completion item", 400);
 
       if (
         update.answer !== undefined &&
@@ -132,16 +147,24 @@ export const updateBriefCompletion = async (analysisId, ownerId, updates) => {
         throw new AppError("Invalid answer status", 400);
       }
 
-      const item = completion.items.id(update.itemId);
+      const nextAnswer =
+        update.answer !== undefined
+          ? update.answer?.trim() || null
+          : item.answer;
+      const nextAnswerStatus =
+        update.answerStatus !== undefined
+          ? update.answerStatus
+          : update.answer !== undefined
+            ? nextAnswer ? "answered" : "unresolved"
+            : item.answerStatus;
 
-      if (update.answer !== undefined) {
-        item.answer = update.answer?.trim() || null;
+      if (nextAnswerStatus === "answered" && !nextAnswer) {
+        throw new AppError("Answered completion items must contain an answer", 400);
       }
 
-      if (update.answerStatus !== undefined) {
-        item.answerStatus = update.answerStatus;
-      } else if (update.answer !== undefined) {
-        item.answerStatus = item.answer ? "answered" : "unresolved";
+      if (update.answer !== undefined) item.answer = nextAnswer;
+      if (update.answerStatus !== undefined || update.answer !== undefined) {
+        item.answerStatus = nextAnswerStatus;
       }
     }
   }
