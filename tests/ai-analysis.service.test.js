@@ -33,7 +33,14 @@ const validAnalysis = {
       impact: "Delivery scope and costs cannot be estimated."
     }
   ],
-  ambiguities: ["The admin panel functionality is not defined."],
+  ambiguities: [
+    {
+      text: "Admin panel functionality",
+      evidence: "admin panel",
+      reason: "The client mentioned an admin panel but did not describe its functionality.",
+      impact: "The required features and development effort cannot be estimated."
+    }
+  ],
   deliverables: ["E-commerce website"],
   clarificationQuestions: [
     {
@@ -102,6 +109,15 @@ describe("AI analysis service", () => {
     test("rejects a missing requirement with fabricated evidence", () => {
       const invalidAnalysis = structuredClone(validAnalysis);
       invalidAnalysis.requirements[1].evidence = "The client requested shipping";
+
+      expect(() => validateAnalysisResult(invalidAnalysis)).toThrow(
+        "AI analysis returned an invalid response"
+      );
+    });
+
+    test("rejects an ambiguity without its impact", () => {
+      const invalidAnalysis = structuredClone(validAnalysis);
+      delete invalidAnalysis.ambiguities[0].impact;
 
       expect(() => validateAnalysisResult(invalidAnalysis)).toThrow(
         "AI analysis returned an invalid response"
