@@ -74,6 +74,14 @@ describe("Groq service", () => {
     expect(systemPrompt).toContain("Each question must clearly resolve one of those items");
     expect(systemPrompt).toContain("Do not use clarification questions to suggest new features");
     expect(systemPrompt).toContain("Do not add functionality, content, integrations, or other scope that the client did not request");
+    expect(systemPrompt).toContain("Do not treat every unmentioned detail as missing");
+    expect(systemPrompt).toContain("Do not assume that unmentioned assets, copy, branding, or other materials do not exist");
+    expect(systemPrompt).toContain("Do not add speculative requirements for branding assets");
+    expect(systemPrompt).toContain("Name deliverables at the level the client requested");
+    expect(systemPrompt).toContain("Do not turn a requested component into a separate page");
+    expect(systemPrompt).toContain("Do not ask about information that is merely unmentioned");
+    expect(systemPrompt).toContain("Set question priority consistently");
+    expect(systemPrompt).toContain("high when the answer blocks scope agreement");
     expect(options.signal).toBeDefined();
   });
 
