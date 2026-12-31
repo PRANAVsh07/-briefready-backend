@@ -27,8 +27,38 @@ const clarificationQuestionSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const completionAnswerSchema = new mongoose.Schema(
+  {
+    question: { type: String, required: true, trim: true, maxlength: 2000 },
+    answer: { type: String, trim: true, maxlength: 5000, default: null },
+    answerStatus: {
+      type: String,
+      enum: ["answered", "unresolved"],
+      required: true
+    },
+    source: {
+      type: String,
+      enum: ["freelancer_provided"],
+      required: true
+    },
+    confirmationStatus: {
+      type: String,
+      enum: ["awaiting_client_confirmation"],
+      required: true
+    }
+  },
+  { _id: false }
+);
+
 const briefSchema = new mongoose.Schema(
   {
+    sourceAnalysis: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AIAnalysis",
+      required: true,
+      unique: true,
+      index: true
+    },
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -46,6 +76,7 @@ const briefSchema = new mongoose.Schema(
     requirements: { type: [requirementSchema], default: [] },
     ambiguities: { type: [String], default: [] },
     clarificationQuestions: { type: [clarificationQuestionSchema], default: [] },
+    completionAnswers: { type: [completionAnswerSchema], default: [] },
     constraints: { type: [String], default: [] },
     timeline: { type: String, default: null, maxlength: 500 },
     budget: { type: String, default: null, maxlength: 500 },
