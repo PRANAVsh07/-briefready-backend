@@ -152,7 +152,7 @@ describe("brief service", () => {
     expect(update.$set.approvedBy).toBe(ownerId);
   });
 
-  test("resets approval metadata and status when a brief is edited", async () => {
+  test("preserves lifecycle metadata while editing a draft brief", async () => {
     mockFindOneAndUpdate.mockResolvedValue({ _id: briefId, status: "draft" });
 
     await updateBrief(ownerId, briefId, { title: "Revised title" });
