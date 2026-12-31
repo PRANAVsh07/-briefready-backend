@@ -20,3 +20,9 @@ export const validateAnalysisResult = (aiResponse) => {
 
   return result.data;
 };
+
+export const analyzeBriefRequest = async (originalRequest) => {
+  prepareAnalysisInput(originalRequest);
+
+  throw new AppError("Groq integration is not configured yet", 503);
+};
