@@ -255,6 +255,21 @@ describe("Brief completion service", () => {
       expect(completion.items[0].answerStatus).toBe("unresolved");
     });
 
+    test("clears a previous answer when the item is marked unresolved", async () => {
+      const completion = makeCompletion();
+      completion.items[0].answer = "Razorpay";
+      completion.items[0].answerStatus = "answered";
+      completion.items.id = () => completion.items[0];
+      completionFindOne.mockResolvedValue(completion);
+
+      await updateBriefCompletion(analysisId, ownerId, {
+        items: [{ itemId, answerStatus: "unresolved" }]
+      });
+
+      expect(completion.items[0].answer).toBeNull();
+      expect(completion.items[0].answerStatus).toBe("unresolved");
+    });
+
     test("rejects an answer longer than 5000 characters", async () => {
       const completion = makeCompletion();
       completion.items.id = () => completion.items[0];
