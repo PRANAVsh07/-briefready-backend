@@ -73,12 +73,16 @@ describe("Groq service", () => {
     expect(systemPrompt).toContain("Do not suggest implementation features in examples");
     expect(systemPrompt).toContain("Clarification questions must not propose technologies, security mechanisms, or implementation features");
     expect(systemPrompt).toContain("do not suggest CAPTCHA or other anti-spam mechanisms");
+    expect(systemPrompt).toContain("Keep gallery clarification questions open-ended and client-focused");
+    expect(systemPrompt).toContain("without listing suggested layouts, interactions, technologies, or implementation options");
     expect(systemPrompt).toContain("Apply priority conservatively and consistently");
     expect(systemPrompt).toContain("Do not label every unclear requirement high by default");
     expect(systemPrompt).toContain("Each question must clearly resolve one of those items");
     expect(systemPrompt).toContain("Do not use clarification questions to suggest new features");
     expect(systemPrompt).toContain("Do not add functionality, content, integrations, or other scope that the client did not request");
     expect(systemPrompt).toContain("Do not treat every unmentioned detail as missing");
+    expect(systemPrompt).toContain("Do not classify the supply of About page copy, images, biography, or other ordinary content as unclear solely because the client has not said who will provide it");
+    expect(systemPrompt).toContain("Do not invent an ambiguity about whether a separate mobile-only site");
     expect(systemPrompt).toContain("Do not assume that unmentioned assets, copy, branding, or other materials do not exist");
     expect(systemPrompt).toContain("Do not add speculative requirements for branding assets");
     expect(systemPrompt).toContain("Name deliverables at the level the client requested");
