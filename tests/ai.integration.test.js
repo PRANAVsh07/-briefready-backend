@@ -10,12 +10,13 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 
 const create = jest.fn();
+const findOne = jest.fn();
 const generateGroqAnalysis = jest.fn();
 const generateGroqBrief = jest.fn();
 const savedId = "65f000000000000000000002";
 
 jest.unstable_mockModule("../src/models/ai-analysis.model.js", () => ({
-  default: { create }
+  default: { create, findOne }
 }));
 jest.unstable_mockModule("../src/services/groq.service.js", () => ({
   generateGroqAnalysis,
@@ -60,6 +61,7 @@ describe("AI analysis API integration", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    findOne.mockReset();
     process.env.JWT_SECRET = "briefready-integration-test-secret";
     process.env.GROQ_API_KEY = "test-groq-key";
     token = jwt.sign(
@@ -163,4 +165,84 @@ describe("AI analysis API integration", () => {
     expect(response.status).toBe(503);
     expect(create).not.toHaveBeenCalled();
   });
+
+  test("retrieves an analysis owned by the authenticated user", async () => {
+    const savedAnalysis = { _id: savedId, owner: "65f000000000000000000001", status: "pending_review" };
+    findOne.mockResolvedValue(savedAnalysis);
+
+    const response = await request(app)
+      .get(`/api/ai/analyses/${savedId}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.analysis).toEqual(savedAnalysis);
+    expect(findOne).toHaveBeenCalledWith({
+      _id: savedId,
+      owner: "65f000000000000000000001"
+    });
+  });
+
+  test("rejects retrieval with an invalid analysis ID", async () => {
+    const response = await request(app)
+      .get("/api/ai/analyses/not-an-id")
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(400);
+    expect(findOne).not.toHaveBeenCalled();
+  });
+
+  test("does not reveal analyses owned by another user", async () => {
+    findOne.mockResolvedValue(null);
+
+    const response = await request(app)
+      .get(`/api/ai/analyses/${savedId}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(404);
+  });
+
+  test("approves a pending analysis and stores approval metadata", async () => {
+    const savedAnalysis = {
+      _id: savedId,
+      owner: "65f000000000000000000001",
+      status: "pending_review",
+      save: jest.fn().mockResolvedValue(undefined)
+    };
+    findOne.mockResolvedValue(savedAnalysis);
+
+    const response = await request(app)
+      .post(`/api/ai/analyses/${savedId}/approve`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.analysis.status).toBe("approved");
+    expect(savedAnalysis.approvedBy).toBe("65f000000000000000000001");
+    expect(savedAnalysis.approvedAt).toBeInstanceOf(Date);
+    expect(savedAnalysis.save).toHaveBeenCalledTimes(1);
+  });
+
+  test("rejects approval of an already approved analysis", async () => {
+    findOne.mockResolvedValue({
+      _id: savedId,
+      owner: "65f000000000000000000001",
+      status: "approved",
+      save: jest.fn()
+    });
+
+    const response = await request(app)
+      .post(`/api/ai/analyses/${savedId}/approve`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(409);
+  });
+
+  test("requires authentication to retrieve or approve an analysis", async () => {
+    const getResponse = await request(app).get(`/api/ai/analyses/${savedId}`);
+    const approveResponse = await request(app).post(`/api/ai/analyses/${savedId}/approve`);
+
+    expect(getResponse.status).toBe(401);
+    expect(approveResponse.status).toBe(401);
+    expect(findOne).not.toHaveBeenCalled();
+  });
+
 });
