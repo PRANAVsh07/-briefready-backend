@@ -19,7 +19,14 @@ const validAnalysis = {
       impact: "Delivery scope and costs cannot be estimated."
     }
   ],
-  ambiguities: ["The admin panel functionality is not defined."],
+  ambiguities: [
+    {
+      text: "Admin panel functionality",
+      evidence: "admin panel",
+      reason: "The client mentioned an admin panel but did not describe its functionality.",
+      impact: "The required features and development effort cannot be estimated."
+    }
+  ],
   deliverables: ["E-commerce website", "Admin panel"],
   clarificationQuestions: [
     {
@@ -30,13 +37,29 @@ const validAnalysis = {
 };
 
 describe("AI analysis schema", () => {
-  test("accepts a complete valid analysis", () => {
+  test("accepts a complete valid analysis with structured ambiguities", () => {
     expect(aiAnalysisSchema.safeParse(validAnalysis).success).toBe(true);
   });
 
-  test("allows missing requirements when evidence is null and the gap is explained", () => {
-    const result = aiAnalysisSchema.safeParse(validAnalysis);
-    expect(result.success).toBe(true);
+  test("allows ambiguity evidence to be null when no direct wording exists", () => {
+    const analysis = structuredClone(validAnalysis);
+    analysis.ambiguities[0].evidence = null;
+
+    expect(aiAnalysisSchema.safeParse(analysis).success).toBe(true);
+  });
+
+  test("rejects an ambiguity missing its impact", () => {
+    const invalid = structuredClone(validAnalysis);
+    delete invalid.ambiguities[0].impact;
+
+    expect(aiAnalysisSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  test("rejects an empty ambiguity reason", () => {
+    const invalid = structuredClone(validAnalysis);
+    invalid.ambiguities[0].reason = "   ";
+
+    expect(aiAnalysisSchema.safeParse(invalid).success).toBe(false);
   });
 
   test("rejects evidence for a requirement marked as missing", () => {
