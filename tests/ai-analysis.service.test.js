@@ -178,7 +178,10 @@ describe("AI analysis service", () => {
     test("sends the original request to Groq and returns validated analysis", async () => {
       const result = await analyzeBriefRequest("  Build an online store  ", ownerId);
 
-      expect(result).toEqual(validAnalysis);
+      expect(result).toEqual({
+        analysisId: "65f000000000000000000002",
+        analysis: validAnalysis
+      });
 
       const requestBody = JSON.parse(global.fetch.mock.calls[0][1].body);
       expect(requestBody.messages[1].content).toBe("Build an online store");
@@ -214,7 +217,7 @@ describe("AI analysis service", () => {
         })
       });
 
-      await expect(analyzeBriefRequest("Build an online store"))
+      await expect(analyzeBriefRequest("Build an online store", ownerId))
         .rejects.toMatchObject({ statusCode: 502 });
     });
 
