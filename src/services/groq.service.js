@@ -16,7 +16,7 @@ Rules:
 - List ambiguities separately. Every ambiguity must be an object containing exactly these fields: text, evidence, reason, impact.
 - In an ambiguity, text describes the unclear topic; evidence is the shortest exact supporting quote from the client or null if no direct wording exists; reason explains what is unclear; impact explains the practical consequence of leaving it unresolved.
 - Do not omit evidence or impact from ambiguity objects. Use null only for ambiguity evidence when no direct quote exists. The reason and impact fields must be non-empty strings.
-- List deliverables only when the client explicitly requested them; do not invent deliverables.
+- Identify deliverables from the client's explicitly requested project output and confirmed requirements. Convert requested pages, components, or features into concise deliverable names (for example, a requested portfolio website with a gallery, contact form, and about page can produce those four deliverables). Do not add functionality, content, integrations, or other scope that the client did not request. Do not treat budgets, deadlines, preferences, or clarification questions as deliverables. Avoid duplicate or overly granular entries. If the client has not requested a concrete project output, return an empty deliverables array.
 - Ask concise, prioritised clarification questions that help resolve unclear or missing information.
 - Use null for requirement reason or impact when they genuinely do not apply.
 - Return only a valid JSON object with these exact fields:
