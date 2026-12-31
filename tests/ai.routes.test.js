@@ -13,6 +13,7 @@ const { default: app } = await import("../src/app.js");
 describe("AI analysis routes", () => {
   const originalSecret = process.env.JWT_SECRET;
   const userId = "65f000000000000000000001";
+  const analysisId = "65f000000000000000000002";
   let token;
 
   beforeEach(() => {
@@ -47,7 +48,20 @@ describe("AI analysis routes", () => {
     expect(analyzeBriefRequest).not.toHaveBeenCalled();
   });
 
-  test("returns the structured analysis", async () => {
+  test("rejects an invalid analysis ID", async () => {
+    const response = await request(app)
+      .post("/api/ai/analyze")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        originalRequest: "Build an online store for my business",
+        analysisId: "invalid"
+      });
+
+    expect(response.status).toBe(400);
+    expect(analyzeBriefRequest).not.toHaveBeenCalled();
+  });
+
+  test("creates and returns a persisted analysis", async () => {
     const analysis = {
       summary: "An online store for selling products.",
       requirements: [],
@@ -55,7 +69,7 @@ describe("AI analysis routes", () => {
       deliverables: ["Online store"],
       clarificationQuestions: []
     };
-    analyzeBriefRequest.mockResolvedValue(analysis);
+    analyzeBriefRequest.mockResolvedValue({ analysisId, analysis });
 
     const response = await request(app)
       .post("/api/ai/analyze")
@@ -66,10 +80,40 @@ describe("AI analysis routes", () => {
     expect(response.body).toEqual({
       success: true,
       message: "Request analyzed successfully",
-      data: { analysis }
+      data: { analysisId, analysis }
     });
     expect(analyzeBriefRequest).toHaveBeenCalledWith(
-      "Build an online store for my business"
+      "Build an online store for my business",
+      userId,
+      undefined
+    );
+  });
+
+  test("returns regenerated analysis using the supplied ID", async () => {
+    const analysis = {
+      summary: "Updated store analysis.",
+      requirements: [],
+      ambiguities: [],
+      deliverables: ["Online store"],
+      clarificationQuestions: []
+    };
+    analyzeBriefRequest.mockResolvedValue({ analysisId, analysis });
+
+    const response = await request(app)
+      .post("/api/ai/analyze")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        originalRequest: "Build an online store for my business",
+        analysisId
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("Analysis regenerated successfully");
+    expect(response.body.data).toEqual({ analysisId, analysis });
+    expect(analyzeBriefRequest).toHaveBeenCalledWith(
+      "Build an online store for my business",
+      userId,
+      analysisId
     );
   });
 
