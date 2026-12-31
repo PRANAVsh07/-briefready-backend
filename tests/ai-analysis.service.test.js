@@ -6,11 +6,16 @@ import {
   jest,
   test
 } from "@jest/globals";
-import {
+const create = jest.fn();
+jest.unstable_mockModule("../src/models/ai-analysis.model.js", () => ({
+  default: { create }
+}));
+
+const {
   analyzeBriefRequest,
   prepareAnalysisInput,
   validateAnalysisResult
-} from "../src/services/ai-analysis.service.js";
+} = await import("../src/services/ai-analysis.service.js");
 
 const originalFetch = global.fetch;
 const ownerId = "65f000000000000000000001";
@@ -67,6 +72,8 @@ describe("AI analysis service", () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    create.mockReset();
+    create.mockResolvedValue({ _id: "65f000000000000000000002" });
     global.fetch = originalFetch;
 
     if (originalApiKey === undefined) {
