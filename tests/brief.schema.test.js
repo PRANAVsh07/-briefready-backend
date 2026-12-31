@@ -90,15 +90,22 @@ describe("brief schemas", () => {
     expect(updateBriefSchema.parse({ title: "Updated title" })).toEqual({ title: "Updated title" });
   });
 
-  test("accepts structured fields in a partial update", () => {
+  test("accepts editable final-brief fields in a partial update", () => {
     expect(updateBriefSchema.parse({
-      requirements: [validRequirement],
+      title: "Updated title",
       clarificationQuestions: [validQuestion],
       ambiguities: ["The timeline is unclear."]
     })).toEqual({
-      requirements: [validRequirement],
+      title: "Updated title",
       clarificationQuestions: [validQuestion],
       ambiguities: ["The timeline is unclear."]
     });
   });
+
+  test.each(["originalRequest", "requirements", "completionAnswers"])(
+    "rejects attempts to edit protected source field %s",
+    (field) => {
+      expect(updateBriefSchema.safeParse({ [field]: field === "originalRequest" ? "Updated original client request" : [] }).success).toBe(false);
+    }
+  );
 });
