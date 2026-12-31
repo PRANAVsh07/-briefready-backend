@@ -1,0 +1,140 @@
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { AppError } from "../src/utils/app-error.js";
+import { generateGroqAnalysis } from "../src/services/groq.service.js";
+
+const originalApiKey = process.env.GROQ_API_KEY;
+const originalModel = process.env.GROQ_MODEL;
+
+const mockResponse = (content, status = 200) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: jest.fn().mockResolvedValue({
+    choices: [{ message: { content } }]
+  })
+});
+
+describe("Groq service", () => {
+  beforeEach(() => {
+    process.env.GROQ_API_KEY = "test-groq-key";
+    process.env.GROQ_MODEL = "openai/gpt-oss-20b";
+    global.fetch = jest.fn();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+
+    if (originalApiKey === undefined) {
+      delete process.env.GROQ_API_KEY;
+    } else {
+      process.env.GROQ_API_KEY = originalApiKey;
+    }
+
+    if (originalModel === undefined) {
+      delete process.env.GROQ_MODEL;
+    } else {
+      process.env.GROQ_MODEL = originalModel;
+    }
+
+    delete global.fetch;
+  });
+
+  test("sends the request to Groq and returns its response content", async () => {
+    const content = JSON.stringify({ summary: "A project summary" });
+    global.fetch.mockResolvedValue(mockResponse(content));
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .resolves.toBe(content);
+
+    const [url, options] = global.fetch.mock.calls[0];
+
+    expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
+    expect(options.method).toBe("POST");
+    expect(options.headers.Authorization).toBe("Bearer test-groq-key");
+    expect(JSON.parse(options.body)).toMatchObject({
+      model: "openai/gpt-oss-20b",
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: expect.stringContaining("Never invent requirements") },
+        { role: "user", content: "Build a simple portfolio website" }
+      ]
+    });
+    expect(options.signal).toBeDefined();
+  });
+
+  test("uses the default model when GROQ_MODEL is not set", async () => {
+    delete process.env.GROQ_MODEL;
+    global.fetch.mockResolvedValue(mockResponse("{}"));
+
+    await generateGroqAnalysis("Build a simple portfolio website");
+
+    const requestBody = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(requestBody.model).toBe("openai/gpt-oss-20b");
+  });
+
+  test("rejects when the API key is missing without making a request", async () => {
+    delete process.env.GROQ_API_KEY;
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 503 });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  test("maps Groq rate limits to a service-unavailable error", async () => {
+    global.fetch.mockResolvedValue(mockResponse("", 429));
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 503 });
+  });
+
+  test("maps other Groq HTTP errors to a gateway error", async () => {
+    global.fetch.mockResolvedValue(mockResponse("", 400));
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 502 });
+  });
+
+  test("maps provider server errors to a service-unavailable error", async () => {
+    global.fetch.mockResolvedValue(mockResponse("", 500));
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 503 });
+  });
+
+  test("maps request timeouts to a gateway-timeout error", async () => {
+    const timeoutError = new Error("Timed out");
+    timeoutError.name = "TimeoutError";
+    global.fetch.mockRejectedValue(timeoutError);
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 504 });
+  });
+
+  test("maps network errors to a service-unavailable error", async () => {
+    global.fetch.mockRejectedValue(new Error("Network details"));
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 503 });
+  });
+
+  test("rejects invalid JSON returned by Groq", async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockRejectedValue(new Error("Invalid JSON"))
+    });
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 502 });
+  });
+
+  test("rejects a response without generated content", async () => {
+    global.fetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({ choices: [] })
+    });
+
+    await expect(generateGroqAnalysis("Build a simple portfolio website"))
+      .rejects.toMatchObject({ statusCode: 502 });
+  });
+});
