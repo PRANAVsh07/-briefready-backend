@@ -150,7 +150,9 @@ export const updateBriefCompletion = async (analysisId, ownerId, updates) => {
       const nextAnswer =
         update.answer !== undefined
           ? update.answer?.trim() || null
-          : item.answer;
+          : update.answerStatus === "unresolved"
+            ? null
+            : item.answer;
       const nextAnswerStatus =
         update.answerStatus !== undefined
           ? update.answerStatus
@@ -160,6 +162,10 @@ export const updateBriefCompletion = async (analysisId, ownerId, updates) => {
 
       if (nextAnswerStatus === "answered" && !nextAnswer) {
         throw new AppError("Answered completion items must contain an answer", 400);
+      }
+
+      if (nextAnswerStatus === "unresolved" && nextAnswer) {
+        throw new AppError("Unresolved completion items cannot contain an answer", 400);
       }
 
       if (update.answer !== undefined) item.answer = nextAnswer;
