@@ -61,6 +61,8 @@ describe("Groq service", () => {
     });
     expect(systemPrompt).toContain("text, evidence, reason, impact");
     expect(systemPrompt).toContain("Do not omit evidence or impact from ambiguity objects");
+    expect(systemPrompt).toContain("Convert requested pages, components, or features into concise deliverable names");
+    expect(systemPrompt).toContain("Do not add functionality, content, integrations, or other scope that the client did not request");
     expect(options.signal).toBeDefined();
   });
 
