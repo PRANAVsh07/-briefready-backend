@@ -103,6 +103,27 @@ describe("brief service", () => {
     });
   });
 
+  test.each(["under_review", "approved"])(
+    "prevents editing a brief with status %s",
+    async (status) => {
+      mockFindOneAndUpdate.mockResolvedValue(null);
+      mockFindOne.mockResolvedValue({ _id: briefId, owner: ownerId, status });
+
+      await expect(
+        updateBrief(ownerId, briefId, { title: "Changed" })
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        message: "Only draft briefs can be edited"
+      });
+
+      expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
+        { _id: briefId, owner: ownerId, status: "draft" },
+        { $set: { title: "Changed" } },
+        { new: true, runValidators: true }
+      );
+    }
+  );
+
   test("submits a draft brief for review using an owner-scoped conditional update", async () => {
     const reviewed = { _id: briefId, owner: ownerId, status: "under_review" };
     mockFindOneAndUpdate.mockResolvedValue(reviewed);
