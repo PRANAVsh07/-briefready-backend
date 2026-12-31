@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { AppError } from "../src/utils/app-error.js";
 import { generateGroqAnalysis } from "../src/services/groq.service.js";
 
 const originalApiKey = process.env.GROQ_API_KEY;
@@ -46,11 +45,13 @@ describe("Groq service", () => {
       .resolves.toBe(content);
 
     const [url, options] = global.fetch.mock.calls[0];
+    const requestBody = JSON.parse(options.body);
+    const systemPrompt = requestBody.messages[0].content;
 
     expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
     expect(options.method).toBe("POST");
     expect(options.headers.Authorization).toBe("Bearer test-groq-key");
-    expect(JSON.parse(options.body)).toMatchObject({
+    expect(requestBody).toMatchObject({
       model: "openai/gpt-oss-20b",
       response_format: { type: "json_object" },
       messages: [
@@ -58,6 +59,8 @@ describe("Groq service", () => {
         { role: "user", content: "Build a simple portfolio website" }
       ]
     });
+    expect(systemPrompt).toContain("text, evidence, reason, impact");
+    expect(systemPrompt).toContain("Do not omit evidence or impact from ambiguity objects");
     expect(options.signal).toBeDefined();
   });
 
