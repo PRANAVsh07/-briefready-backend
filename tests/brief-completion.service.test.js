@@ -94,6 +94,17 @@ describe("Brief completion service", () => {
       expect(completionCreate).not.toHaveBeenCalled();
     });
 
+    test("returns the completion created by a concurrent request", async () => {
+      const existing = makeCompletion();
+      analysisFindOne.mockResolvedValue(approvedAnalysis());
+      completionFindOne.mockResolvedValueOnce(null).mockResolvedValueOnce(existing);
+      completionCreate.mockRejectedValue({ code: 11000 });
+
+      await expect(startBriefCompletion(analysisId, ownerId)).resolves.toBe(existing);
+      expect(completionCreate).toHaveBeenCalledTimes(1);
+      expect(completionFindOne).toHaveBeenCalledTimes(2);
+    });
+
     test("rejects an invalid analysis ID", async () => {
       await expect(startBriefCompletion("invalid", ownerId))
         .rejects.toMatchObject({ statusCode: 400 });
@@ -218,6 +229,30 @@ describe("Brief completion service", () => {
       await expect(updateBriefCompletion(analysisId, ownerId, {
         items: [{ itemId, answerStatus: "client_confirmed" }]
       })).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    test("rejects marking an empty answer as answered", async () => {
+      const completion = makeCompletion();
+      completion.items.id = () => completion.items[0];
+      completionFindOne.mockResolvedValue(completion);
+
+      await expect(updateBriefCompletion(analysisId, ownerId, {
+        items: [{ itemId, answer: "   ", answerStatus: "answered" }]
+      })).rejects.toMatchObject({ statusCode: 400 });
+      expect(completion.save).not.toHaveBeenCalled();
+    });
+
+    test("automatically marks a blank answer unresolved", async () => {
+      const completion = makeCompletion();
+      completion.items.id = () => completion.items[0];
+      completionFindOne.mockResolvedValue(completion);
+
+      await updateBriefCompletion(analysisId, ownerId, {
+        items: [{ itemId, answer: "   " }]
+      });
+
+      expect(completion.items[0].answer).toBeNull();
+      expect(completion.items[0].answerStatus).toBe("unresolved");
     });
 
     test("rejects an answer longer than 5000 characters", async () => {
