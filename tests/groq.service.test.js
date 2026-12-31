@@ -71,6 +71,10 @@ describe("Groq service", () => {
     expect(systemPrompt).toContain('do not add "mobile optimization" as another deliverable');
     expect(systemPrompt).toContain("Do not ask the client to choose routine technical implementation details");
     expect(systemPrompt).toContain("Do not suggest implementation features in examples");
+    expect(systemPrompt).toContain("Clarification questions must not propose technologies, security mechanisms, or implementation features");
+    expect(systemPrompt).toContain("do not suggest CAPTCHA or other anti-spam mechanisms");
+    expect(systemPrompt).toContain("Apply priority conservatively and consistently");
+    expect(systemPrompt).toContain("Do not label every unclear requirement high by default");
     expect(systemPrompt).toContain("Each question must clearly resolve one of those items");
     expect(systemPrompt).toContain("Do not use clarification questions to suggest new features");
     expect(systemPrompt).toContain("Do not add functionality, content, integrations, or other scope that the client did not request");
@@ -78,6 +82,7 @@ describe("Groq service", () => {
     expect(systemPrompt).toContain("Do not assume that unmentioned assets, copy, branding, or other materials do not exist");
     expect(systemPrompt).toContain("Do not add speculative requirements for branding assets");
     expect(systemPrompt).toContain("Name deliverables at the level the client requested");
+    expect(systemPrompt).toContain('name the deliverable "Contact form", not "Contact page with form"');
     expect(systemPrompt).toContain("Do not turn a requested component into a separate page");
     expect(systemPrompt).toContain("Do not ask about information that is merely unmentioned");
     expect(systemPrompt).toContain("Set question priority consistently");
