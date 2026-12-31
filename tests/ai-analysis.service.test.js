@@ -1,8 +1,19 @@
-import { describe, expect, test } from "@jest/globals";
 import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  jest,
+  test
+} from "@jest/globals";
+import {
+  analyzeBriefRequest,
   prepareAnalysisInput,
   validateAnalysisResult
 } from "../src/services/ai-analysis.service.js";
+
+const originalFetch = global.fetch;
+const originalApiKey = process.env.GROQ_API_KEY;
 
 const validAnalysis = {
   summary: "An e-commerce website for purchasing products.",
@@ -33,6 +44,30 @@ const validAnalysis = {
 };
 
 describe("AI analysis service", () => {
+  beforeEach(() => {
+    process.env.GROQ_API_KEY = "test-groq-key";
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({
+        choices: [
+          { message: { content: JSON.stringify(validAnalysis) } }
+        ]
+      })
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    global.fetch = originalFetch;
+
+    if (originalApiKey === undefined) {
+      delete process.env.GROQ_API_KEY;
+    } else {
+      process.env.GROQ_API_KEY = originalApiKey;
+    }
+  });
+
   describe("prepareAnalysisInput", () => {
     test("trims and returns a valid original request", () => {
       expect(prepareAnalysisInput("  Build an online store  ")).toEqual({
@@ -112,6 +147,58 @@ describe("AI analysis service", () => {
       expect(() => validateAnalysisResult(null)).toThrow(
         "AI analysis returned an invalid response"
       );
+    });
+  });
+
+  describe("analyzeBriefRequest", () => {
+    test("sends the original request to Groq and returns validated analysis", async () => {
+      const result = await analyzeBriefRequest("  Build an online store  ");
+
+      expect(result).toEqual(validAnalysis);
+
+      const requestBody = JSON.parse(global.fetch.mock.calls[0][1].body);
+      expect(requestBody.messages[1].content).toBe("Build an online store");
+    });
+
+    test("rejects invalid input without calling Groq", async () => {
+      await expect(analyzeBriefRequest("short")).rejects.toMatchObject({
+        statusCode: 400
+      });
+
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    test("rejects malformed JSON returned by Groq", async () => {
+      global.fetch.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: jest.fn().mockResolvedValue({
+          choices: [{ message: { content: "not valid JSON" } }]
+        })
+      });
+
+      await expect(analyzeBriefRequest("Build an online store"))
+        .rejects.toMatchObject({ statusCode: 502 });
+    });
+
+    test("rejects JSON that does not match the analysis schema", async () => {
+      global.fetch.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: jest.fn().mockResolvedValue({
+          choices: [{ message: { content: JSON.stringify({ summary: "Incomplete" }) } }]
+        })
+      });
+
+      await expect(analyzeBriefRequest("Build an online store"))
+        .rejects.toMatchObject({ statusCode: 502 });
+    });
+
+    test("passes Groq service errors to the caller", async () => {
+      global.fetch.mockRejectedValue(new Error("Network unavailable"));
+
+      await expect(analyzeBriefRequest("Build an online store"))
+        .rejects.toMatchObject({ statusCode: 503 });
     });
   });
 });
