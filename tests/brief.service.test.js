@@ -84,13 +84,8 @@ describe("brief service", () => {
 
     await expect(updateBrief(ownerId, briefId, { title: "New title" })).resolves.toBe(updated);
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
-      { _id: briefId, owner: ownerId },
-      { $set: {
-        title: "New title",
-        status: "draft",
-        approvedAt: null,
-        approvedBy: null
-      } },
+      { _id: briefId, owner: ownerId, status: "draft" },
+      { $set: { title: "New title" } },
       { new: true, runValidators: true }
     );
   });
@@ -163,13 +158,8 @@ describe("brief service", () => {
     await updateBrief(ownerId, briefId, { title: "Revised title" });
 
     expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
-      { _id: briefId, owner: ownerId },
-      { $set: {
-        title: "Revised title",
-        status: "draft",
-        approvedAt: null,
-        approvedBy: null
-      } },
+      { _id: briefId, owner: ownerId, status: "draft" },
+      { $set: { title: "Revised title" } },
       { new: true, runValidators: true }
     );
   });
