@@ -113,6 +113,26 @@ describe("Brief completion routes", () => {
     expect(updateBriefCompletion).not.toHaveBeenCalled();
   });
 
+  test("rejects an answered item without an answer", async () => {
+    const response = await request(app)
+      .patch(`/api/completions/${analysisId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ items: [{ itemId, answerStatus: "answered" }] });
+
+    expect(response.status).toBe(400);
+    expect(updateBriefCompletion).not.toHaveBeenCalled();
+  });
+
+  test("rejects an unresolved item with an answer", async () => {
+    const response = await request(app)
+      .patch(`/api/completions/${analysisId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ items: [{ itemId, answer: "Razorpay", answerStatus: "unresolved" }] });
+
+    expect(response.status).toBe(400);
+    expect(updateBriefCompletion).not.toHaveBeenCalled();
+  });
+
   test("rejects an empty update", async () => {
     const response = await request(app)
       .patch(`/api/completions/${analysisId}`)
