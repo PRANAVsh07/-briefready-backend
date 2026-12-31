@@ -4,7 +4,7 @@ const nonEmptyText = z.string().trim().min(1).max(2000);
 
 export const aiAnalysisRequestSchema = z.object({
   originalRequest: z.string().trim().min(10).max(10000),
-  analysisId: z.string().regex(/^[a-f\\d]{24}$/i).optional()
+  analysisId: z.string().regex(/^[a-f0-9]{24}$/i).optional()
 });
 
 export const requirementStatusSchema = z.enum([
