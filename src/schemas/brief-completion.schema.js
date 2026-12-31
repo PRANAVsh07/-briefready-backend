@@ -7,6 +7,11 @@ const completionItemUpdateSchema = z.object({
 }).refine(
   (item) => item.answer !== undefined || item.answerStatus !== undefined,
   { message: "An answer or answer status must be provided" }
+).refine(
+  (item) =>
+    !(item.answerStatus === "answered" && !item.answer?.trim()) &&
+    !(item.answerStatus === "unresolved" && item.answer?.trim()),
+  { message: "Answer and answer status must be consistent" }
 );
 
 export const updateBriefCompletionSchema = z.object({
