@@ -99,6 +99,16 @@ describe("Brief routes", () => {
     expect(updateBrief).toHaveBeenCalledWith(userId, briefId, { title: "New title" });
   });
 
+  test("rejects attempts to edit source requirements or the original request", async () => {
+    const response = await request(app)
+      .patch(`/api/briefs/${briefId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ requirements: [], originalRequest: "A changed client request" });
+
+    expect(response.status).toBe(400);
+    expect(updateBrief).not.toHaveBeenCalled();
+  });
+
   test("submits a draft brief for review", async () => {
     submitBriefForReview.mockResolvedValue({ _id: briefId, status: "under_review" });
 
