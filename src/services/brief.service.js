@@ -46,19 +46,17 @@ export const getBriefById = async (ownerId, briefId) => {
 export const updateBrief = async (ownerId, briefId, data) => {
   assertValidId(briefId);
   const brief = await Brief.findOneAndUpdate(
-    { _id: briefId, owner: ownerId },
-    {
-      $set: {
-        ...data,
-        status: "draft",
-        approvedAt: null,
-        approvedBy: null
-      }
-    },
+    { _id: briefId, owner: ownerId, status: "draft" },
+    { $set: data },
     { new: true, runValidators: true }
   );
-  if (!brief) throw new AppError("Brief not found", 404);
-  return brief;
+
+  if (brief) return brief;
+
+  const existingBrief = await Brief.findOne({ _id: briefId, owner: ownerId });
+  if (!existingBrief) throw new AppError("Brief not found", 404);
+
+  throw new AppError("Only draft briefs can be edited", 409);
 };
 
 export const submitBriefForReview = async (ownerId, briefId) => {
