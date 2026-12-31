@@ -3,9 +3,13 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 
 const analyzeBriefRequest = jest.fn();
+const getAnalysisById = jest.fn();
+const approveAnalysis = jest.fn();
 
 jest.unstable_mockModule("../src/services/ai-analysis.service.js", () => ({
-  analyzeBriefRequest
+  analyzeBriefRequest,
+  getAnalysisById,
+  approveAnalysis
 }));
 
 const { default: app } = await import("../src/app.js");
@@ -135,4 +139,32 @@ describe("AI analysis routes", () => {
       message: "Internal server error"
     });
   });
+
+  test("retrieves a saved analysis", async () => {
+    const analysis = { _id: analysisId, status: "pending_review" };
+    getAnalysisById.mockResolvedValue(analysis);
+
+    const response = await request(app)
+      .get(`/api/ai/analyses/${analysisId}`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.analysis).toEqual(analysis);
+    expect(getAnalysisById).toHaveBeenCalledWith(analysisId, userId);
+  });
+
+  test("approves a saved analysis", async () => {
+    const analysis = { _id: analysisId, status: "approved" };
+    approveAnalysis.mockResolvedValue(analysis);
+
+    const response = await request(app)
+      .post(`/api/ai/analyses/${analysisId}/approve`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.analysis).toEqual(analysis);
+    expect(approveAnalysis).toHaveBeenCalledWith(analysisId, userId);
+  });
+
+
 });
