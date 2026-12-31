@@ -22,6 +22,9 @@ const clarificationQuestionSchema = z.object({
   priority: z.enum(["high", "medium", "low"])
 });
 
+const requirementList = z.array(requirementSchema).max(200);
+const clarificationQuestionList = z.array(clarificationQuestionSchema).max(100);
+
 const scopeSchema = z.object({
   included: stringList,
   excluded: stringList
@@ -33,9 +36,9 @@ const createBriefShape = {
   summary: z.string().trim().min(10).max(5000),
   scope: scopeSchema.default({ included: [], excluded: [] }),
   deliverables: stringList.default([]),
-  requirements: z.array(requirementSchema).max(200).default([]),
+  requirements: requirementList.default([]),
   ambiguities: stringList.default([]),
-  clarificationQuestions: z.array(clarificationQuestionSchema).max(100).default([]),
+  clarificationQuestions: clarificationQuestionList.default([]),
   constraints: stringList.default([]),
   timeline: z.string().trim().max(500).nullable().optional(),
   budget: z.string().trim().max(500).nullable().optional()
@@ -52,9 +55,9 @@ export const updateBriefSchema = z.object({
     excluded: stringList.optional()
   }).optional(),
   deliverables: stringList.optional(),
-  requirements: createBriefShape.requirements.optional(),
+  requirements: requirementList.optional(),
   ambiguities: stringList.optional(),
-  clarificationQuestions: createBriefShape.clarificationQuestions.optional(),
+  clarificationQuestions: clarificationQuestionList.optional(),
   constraints: stringList.optional(),
   timeline: createBriefShape.timeline,
   budget: createBriefShape.budget
