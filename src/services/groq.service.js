@@ -105,3 +105,65 @@ export const generateGroqAnalysis = async (originalRequest) => {
 
   return content;
 };
+
+
+const BRIEF_SYSTEM_PROMPT = `
+You create a concise project brief from a previously approved analysis and freelancer completion answers.
+Only return JSON with exactly two fields: title and summary.
+Do not invent facts, requirements, budget, dates, scope, or client decisions.
+The original client request and approved analysis are the source of client-confirmed information.
+Freelancer answers are not client-confirmed. Describe them only as freelancer-provided and awaiting client confirmation.
+Unresolved questions must remain unresolved; never guess their answers.
+Do not change the meaning or certainty of any input.
+`;
+
+export const generateGroqBrief = async (briefInput) => {
+  const apiKey = process.env.GROQ_API_KEY;
+  const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+  if (!apiKey) throw new AppError("AI service is not configured", 503);
+
+  let response;
+  try {
+    response = await fetch(GROQ_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: BRIEF_SYSTEM_PROMPT },
+          { role: "user", content: JSON.stringify(briefInput) }
+        ],
+        response_format: { type: "json_object" }
+      }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    });
+  } catch (error) {
+    if (error.name === "AbortError" || error.name === "TimeoutError") {
+      throw new AppError("AI brief generation timed out", 504);
+    }
+    throw new AppError("AI service is temporarily unavailable", 503);
+  }
+
+  if (!response.ok) {
+    if (response.status === 429 || response.status >= 500) {
+      throw new AppError("AI service is temporarily unavailable", 503);
+    }
+    throw new AppError("AI service could not process the request", 502);
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new AppError("AI service returned an invalid response", 502);
+  }
+
+  const content = data?.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new AppError("AI service returned an invalid response", 502);
+  }
+  return content;
+};
