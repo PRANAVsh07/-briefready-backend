@@ -1,3 +1,4 @@
+import { generateFinalBrief } from "../services/brief-generation.service.js";
 import {
   getBriefCompletion,
   startBriefCompletion,
@@ -33,6 +34,17 @@ export const update = async (req, res, next) => {
       success: true,
       message: "Brief completion saved",
       data: { completion }
+    });
+  } catch (error) { next(error); }
+};
+
+export const generateBrief = async (req, res, next) => {
+  try {
+    const brief = await generateFinalBrief(req.params.analysisId, req.user.id);
+    res.status(201).json({
+      success: true,
+      message: "Final brief generated successfully",
+      data: { brief }
     });
   } catch (error) { next(error); }
 };
