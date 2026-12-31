@@ -5,6 +5,9 @@ import request from "supertest";
 const startBriefCompletion = jest.fn();
 const getBriefCompletion = jest.fn();
 const updateBriefCompletion = jest.fn();
+const generateFinalBrief = jest.fn();
+
+jest.unstable_mockModule("../src/services/brief-generation.service.js", () => ({ generateFinalBrief }));
 
 jest.unstable_mockModule("../src/services/brief-completion.service.js", () => ({
   startBriefCompletion,
@@ -30,6 +33,19 @@ describe("Brief completion routes", () => {
   afterEach(() => {
     if (originalSecret === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = originalSecret;
+  });
+
+  test("generates a final brief from completed answers", async () => {
+    const brief = { _id: "brief-id", title: "Portfolio" };
+    generateFinalBrief.mockResolvedValue(brief);
+
+    const response = await request(app)
+      .post(`/api/completions/${analysisId}/generate-brief`)
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.brief).toEqual(brief);
+    expect(generateFinalBrief).toHaveBeenCalledWith(analysisId, userId);
   });
 
   test("requires authentication", async () => {
