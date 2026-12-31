@@ -65,6 +65,12 @@ describe("Groq service", () => {
     expect(systemPrompt).toContain("Separate a confirmed high-level requirement from its unclear details when appropriate");
     expect(systemPrompt).toContain("every unclear requirement must have a corresponding ambiguity");
     expect(systemPrompt).toContain("every ambiguity must correspond to an unclear requirement");
+    expect(systemPrompt).toContain('Only include items with status "unclear" in the ambiguities array');
+    expect(systemPrompt).toContain('Never include items with status "missing" in ambiguities');
+    expect(systemPrompt).toContain("Keep the deliverables list concise and non-duplicative");
+    expect(systemPrompt).toContain('do not add "mobile optimization" as another deliverable');
+    expect(systemPrompt).toContain("Do not ask the client to choose routine technical implementation details");
+    expect(systemPrompt).toContain("Do not suggest implementation features in examples");
     expect(systemPrompt).toContain("Each question must clearly resolve one of those items");
     expect(systemPrompt).toContain("Do not use clarification questions to suggest new features");
     expect(systemPrompt).toContain("Do not add functionality, content, integrations, or other scope that the client did not request");
