@@ -1,5 +1,32 @@
 import mongoose from "mongoose";
 
+const requirementSchema = new mongoose.Schema(
+  {
+    text: { type: String, required: true, trim: true, maxlength: 2000 },
+    status: {
+      type: String,
+      enum: ["confirmed", "unclear", "missing"],
+      required: true
+    },
+    evidence: { type: String, trim: true, maxlength: 2000, default: null },
+    reason: { type: String, trim: true, maxlength: 2000, default: null },
+    impact: { type: String, trim: true, maxlength: 2000, default: null }
+  },
+  { _id: false }
+);
+
+const clarificationQuestionSchema = new mongoose.Schema(
+  {
+    question: { type: String, required: true, trim: true, maxlength: 2000 },
+    priority: {
+      type: String,
+      enum: ["high", "medium", "low"],
+      required: true
+    }
+  },
+  { _id: false }
+);
+
 const briefSchema = new mongoose.Schema(
   {
     owner: {
@@ -16,8 +43,9 @@ const briefSchema = new mongoose.Schema(
       excluded: { type: [String], default: [] }
     },
     deliverables: { type: [String], default: [] },
-    requirements: { type: [String], default: [] },
-    clarificationQuestions: { type: [String], default: [] },
+    requirements: { type: [requirementSchema], default: [] },
+    ambiguities: { type: [String], default: [] },
+    clarificationQuestions: { type: [clarificationQuestionSchema], default: [] },
     constraints: { type: [String], default: [] },
     timeline: { type: String, default: null, maxlength: 500 },
     budget: { type: String, default: null, maxlength: 500 },
