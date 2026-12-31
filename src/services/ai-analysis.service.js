@@ -38,6 +38,46 @@ const generateAnalysis = async (originalRequest) => {
   return validateAnalysisResult(parsedAnalysis);
 };
 
+const validateAnalysisAccess = (analysisId, ownerId) => {
+  if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId)) {
+    throw new AppError("A valid authenticated user is required", 401);
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(analysisId)) {
+    throw new AppError("Invalid analysis ID", 400);
+  }
+};
+
+export const getAnalysisById = async (analysisId, ownerId) => {
+  validateAnalysisAccess(analysisId, ownerId);
+
+  const analysis = await AIAnalysis.findOne({
+    _id: analysisId,
+    owner: ownerId
+  });
+
+  if (!analysis) {
+    throw new AppError("Analysis not found", 404);
+  }
+
+  return analysis;
+};
+
+export const approveAnalysis = async (analysisId, ownerId) => {
+  const analysis = await getAnalysisById(analysisId, ownerId);
+
+  if (analysis.status !== "pending_review") {
+    throw new AppError("Only analyses pending review can be approved", 409);
+  }
+
+  analysis.status = "approved";
+  analysis.approvedAt = new Date();
+  analysis.approvedBy = ownerId;
+  await analysis.save();
+
+  return analysis;
+};
+
 export const analyzeBriefRequest = async (originalRequest, ownerId, analysisId = null) => {
   const input = prepareAnalysisInput(originalRequest);
 
@@ -76,7 +116,6 @@ export const analyzeBriefRequest = async (originalRequest, ownerId, analysisId =
     throw new AppError("Approved analyses cannot be regenerated", 409);
   }
 
-  // Generate and validate before changing the saved analysis.
   const analysis = await generateAnalysis(existingAnalysis.originalRequest);
 
   Object.assign(existingAnalysis, analysis);
