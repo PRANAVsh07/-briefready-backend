@@ -281,6 +281,20 @@ describe("AI analysis service", () => {
       expect(savedAnalysis.save).toHaveBeenCalledTimes(1);
     });
 
+    test("prevents regeneration after an analysis is approved", async () => {
+      findOne.mockResolvedValue({
+        _id: analysisId,
+        owner: ownerId,
+        status: "approved"
+      });
+
+      await expect(
+        analyzeBriefRequest("Build an online store", ownerId, analysisId)
+      ).rejects.toMatchObject({ statusCode: 409 });
+
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
     test("rejects approval when the analysis is already approved", async () => {
       findOne.mockResolvedValue({
         _id: analysisId,
