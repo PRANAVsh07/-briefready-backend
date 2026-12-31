@@ -11,13 +11,15 @@ import request from "supertest";
 
 const create = jest.fn();
 const generateGroqAnalysis = jest.fn();
+const generateGroqBrief = jest.fn();
 const savedId = "65f000000000000000000002";
 
 jest.unstable_mockModule("../src/models/ai-analysis.model.js", () => ({
   default: { create }
 }));
 jest.unstable_mockModule("../src/services/groq.service.js", () => ({
-  generateGroqAnalysis
+  generateGroqAnalysis,
+  generateGroqBrief
 }));
 
 const { default: app } = await import("../src/app.js");
