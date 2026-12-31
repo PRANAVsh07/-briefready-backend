@@ -13,9 +13,12 @@ Rules:
 - An unclear requirement is mentioned but its meaning or details are ambiguous. Include supporting wording in evidence when available, explain the ambiguity in reason, and explain its practical impact.
 - A missing requirement is important information that the client did not provide. Its evidence must be null. Explain what is missing in text, why it matters in reason, and the impact of leaving it unresolved in impact.
 - Do not classify common or assumed project features as confirmed. Do not silently add suggestions to the client's scope.
-- List ambiguities separately. List deliverables only when the client explicitly requested them; do not invent deliverables.
+- List ambiguities separately. Every ambiguity must be an object containing exactly these fields: text, evidence, reason, impact.
+- In an ambiguity, text describes the unclear topic; evidence is the shortest exact supporting quote from the client or null if no direct wording exists; reason explains what is unclear; impact explains the practical consequence of leaving it unresolved.
+- Do not omit evidence or impact from ambiguity objects. Use null only for ambiguity evidence when no direct quote exists. The reason and impact fields must be non-empty strings.
+- List deliverables only when the client explicitly requested them; do not invent deliverables.
 - Ask concise, prioritised clarification questions that help resolve unclear or missing information.
-- Use null for reason or impact when they genuinely do not apply.
+- Use null for requirement reason or impact when they genuinely do not apply.
 - Return only a valid JSON object with these exact fields:
   summary, requirements, ambiguities, deliverables, clarificationQuestions.
 - Each requirement must contain: text, status, evidence, reason, impact.
